@@ -1,0 +1,63 @@
+import { Layout } from "@/components/Layout";
+import { roomBreakdown } from "@/data/mockData";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+
+const COLORS = ["#f97316", "#22c55e", "#14b8a6", "#6366f1", "#eab308", "#a78bfa"];
+
+export default function PowerBreakdown() {
+  const sorted = [...roomBreakdown].sort((a, b) => b.kWh - a.kWh);
+
+  return (
+    <Layout title="Power Breakdown" subtitle="Consumption by section">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-card border border-border rounded-lg p-4">
+          <p className="text-xs text-muted-foreground uppercase tracking-wider mb-4">Distribution</p>
+          <ResponsiveContainer width="100%" height={260}>
+            <PieChart>
+              <Pie data={roomBreakdown} cx="50%" cy="50%" innerRadius={64} outerRadius={108} paddingAngle={2} dataKey="kWh" nameKey="name">
+                {roomBreakdown.map((_, i) => <Cell key={i} fill={COLORS[i]} />)}
+              </Pie>
+              <Tooltip
+                contentStyle={{ background: "#0d1117", border: "1px solid #1e2736", borderRadius: "6px", fontSize: "12px" }}
+                formatter={(v: number, name: string) => [`${v} kWh`, name]}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-2">
+            {roomBreakdown.map((r, i) => (
+              <div key={r.name} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="w-2 h-2 rounded-full" style={{ background: COLORS[i] }} />
+                {r.name}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-card border border-border rounded-lg p-4">
+          <p className="text-xs text-muted-foreground uppercase tracking-wider mb-4">Ranked by Usage</p>
+          <div className="space-y-3">
+            {sorted.map((room, i) => {
+              const color = COLORS[roomBreakdown.indexOf(room)];
+              return (
+                <div key={room.name}>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-muted-foreground w-4">#{i + 1}</span>
+                      <span className="text-sm text-foreground">{room.name}</span>
+                      {i === 0 && <span className="text-xs px-1.5 py-0.5 rounded" style={{ background: "#f9731620", color: "#f97316" }}>Top</span>}
+                    </div>
+                    <span className="text-sm font-medium text-foreground">{room.kWh} kWh</span>
+                  </div>
+                  <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                    <div className="h-full rounded-full" style={{ width: `${room.percent}%`, background: color }} />
+                  </div>
+                  <p className="text-xs text-muted-foreground text-right mt-0.5">{room.percent}%</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
