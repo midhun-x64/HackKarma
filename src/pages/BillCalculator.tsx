@@ -1,9 +1,12 @@
-import { useState } from "react";
 import { Layout } from "@/components/Layout";
+import { useAuth } from "@/contexts/AuthContext";
+import { Info } from "lucide-react";
 import { calculateKSEBBill } from "@/lib/billing";
 import { monthUnitsSoFar, projectedMonthUnits, remainingDays } from "@/data/mockData";
+import { useState } from "react";
 
 export default function BillCalculator() {
+  const { activeHousehold } = useAuth();
   const [custom, setCustom] = useState(monthUnitsSoFar);
   const now  = calculateKSEBBill(monthUnitsSoFar);
   const proj = calculateKSEBBill(projectedMonthUnits);
@@ -39,8 +42,8 @@ export default function BillCalculator() {
   );
 
   return (
-    <Layout title="Bill Calculator" subtitle="Kerala KSEB slab billing">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+    <Layout title={`Bill Calculator — ${activeHousehold?.name || "Home"}`} subtitle="Simulate electricity charges">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
         <Card title="Bill as of now" bill={now} sub={`${monthUnitsSoFar} units consumed`} />
         <Card title="Expected by month end" bill={proj} sub={`${projectedMonthUnits} units projected · ${remainingDays} days remaining`} />
       </div>

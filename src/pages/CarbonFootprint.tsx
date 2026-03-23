@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Layout } from "@/components/Layout";
-import { monthUnitsSoFar, monthlyEnergy } from "@/data/mockData";
+import { useAuth } from "@/contexts/AuthContext";
+import { monthUnitsSoFar, monthlyEnergy, getPeakIndex } from "@/data/mockData";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid } from "recharts";
 import { Trees, Car, Smartphone } from "lucide-react";
 
@@ -10,22 +11,33 @@ const PEAK  = "#f97316";
 const GRID  = "#1a2130";
 const tip   = { contentStyle: { background: "#0d1117", border: "1px solid #1e2736", borderRadius: "6px", fontSize: "12px" }, labelStyle: { color: "#6b7280" } };
 
-const co2Data  = monthlyEnergy.map((d) => ({ month: d.month, co2: parseFloat((d.kWh * EF).toFixed(1)) }));
-const peakCO2  = co2Data.reduce((m, d, i, a) => d.co2 > a[m].co2 ? i : m, 0);
+// Move co2Data/peak into component due to dynamic scaling
 
 export default function CarbonFootprint() {
-  const [kWh, setKWh] = useState(monthUnitsSoFar);
-  const monthly = parseFloat((monthUnitsSoFar * EF).toFixed(1));
+  const { activeHousehold } = useAuth();
+  
+  const scale = activeHousehold ? activeHousehold.connectedLoad / 7.86 : 1;
+  const scaledUnits = Math.round(monthUnitsSoFar * scale);
+
+  const [kWh, setKWh] = useState(scaledUnits);
+  
+  const monthly = parseFloat((scaledUnits * EF).toFixed(1));
   const custom  = parseFloat((kWh * EF).toFixed(1));
 
+  const co2Data = monthlyEnergy.map((d) => ({
+    month: d.month,
+    co2: parseFloat((d.kWh * scale * EF).toFixed(1))
+  }));
+  const peakCO2 = getPeakIndex(co2Data, "co2");
+
   return (
-    <Layout title="Carbon Footprint" subtitle="CO₂ emissions tracker">
+    <Layout title={`Carbon Footprint — ${activeHousehold?.name || "Home"}`} subtitle="CO₂ emissions tracker">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
         <div className="bg-card border border-border rounded-lg p-4">
           <p className="text-xs text-muted-foreground mb-2">This Month</p>
           <p className="text-4xl font-semibold text-primary">{monthly}</p>
           <p className="text-sm text-muted-foreground mt-1">kg CO₂</p>
-          <p className="text-xs text-muted-foreground mt-3">{EF} kg CO₂/kWh · India grid average · {monthUnitsSoFar} kWh</p>
+          <p className="text-xs text-muted-foreground mt-3">{EF} kg CO₂/kWh · India grid average · {scaledUnits} kWh</p>
         </div>
         <div className="bg-card border border-border rounded-lg p-4">
           <p className="text-xs text-muted-foreground mb-3">Custom Calculator</p>
@@ -55,7 +67,7 @@ export default function CarbonFootprint() {
 
       <div className="bg-card border border-border rounded-lg p-4">
         <p className="text-xs text-muted-foreground uppercase tracking-wider mb-4">Monthly CO₂ (kg) — This Year</p>
-        <ResponsiveContainer width="100%" height={220}>
+        <ResponsiveContainer width="100%" height={220} aria-label="Monthly CO2 emissions bar chart">
           <BarChart data={co2Data} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
             <XAxis dataKey="month" tick={{ fill: "#4b5563", fontSize: 11 }} tickLine={false} axisLine={false} />

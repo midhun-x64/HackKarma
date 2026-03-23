@@ -2,11 +2,15 @@ import { useState } from "react";
 import { Layout } from "@/components/Layout";
 import { monthUnitsSoFar, projectedMonthUnits } from "@/data/mockData";
 import { calculateKSEBBill } from "@/lib/billing";
+import { useAuth } from "@/contexts/AuthContext";
 import { AlertTriangle, AlertCircle, CheckCircle } from "lucide-react";
 
 export default function BudgetAlerts() {
-  const [budget, setBudget] = useState(1400);
-  const [input,  setInput]  = useState("1400");
+  const { activeHousehold } = useAuth();
+  const defaultBudget = activeHousehold?.budget ?? 1400;
+  const [budget, setBudget] = useState(defaultBudget);
+  const [input,  setInput]  = useState(String(defaultBudget));
+  const [inputErr, setInputErr] = useState("");
 
   const billNow  = calculateKSEBBill(monthUnitsSoFar).grandTotal;
   const billProj = calculateKSEBBill(projectedMonthUnits).grandTotal;
@@ -40,15 +44,31 @@ export default function BudgetAlerts() {
       {/* Budget setter */}
       <div className="bg-card border border-border rounded-lg p-4 mb-4">
         <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3">Set Budget</p>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <span className="text-sm text-muted-foreground">₹</span>
-          <input type="number" value={input} onChange={(e) => setInput(e.target.value)}
-            className="w-36 px-3 py-2 bg-muted border border-border rounded-md text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
-          <button onClick={() => setBudget(Math.max(1, Number(input) || 1400))}
-            className="px-3 py-2 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:opacity-90 transition-opacity">
+          <input
+            type="number"
+            value={input}
+            onChange={(e) => { setInput(e.target.value); setInputErr(""); }}
+            aria-label="Monthly budget in rupees"
+            aria-invalid={!!inputErr}
+            aria-describedby={inputErr ? "budget-err" : undefined}
+            className={`w-36 px-3 py-2 bg-muted border rounded-md text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary
+              ${inputErr ? "border-destructive" : "border-border"}`}
+          />
+          <button
+            onClick={() => {
+              const v = Number(input);
+              if (!input || isNaN(v) || v < 1) { setInputErr("Enter a valid amount ≥ ₹1"); return; }
+              setBudget(v);
+              setInputErr("");
+            }}
+            className="px-3 py-2 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:opacity-90 transition-opacity"
+          >
             Save
           </button>
-          <span className="text-xs text-muted-foreground ml-2">Current: ₹{budget.toLocaleString()}</span>
+          <span className="text-xs text-muted-foreground">Current: ₹{budget.toLocaleString()}</span>
+          {inputErr && <p id="budget-err" className="w-full text-xs text-destructive mt-1">{inputErr}</p>}
         </div>
       </div>
 
@@ -64,7 +84,15 @@ export default function BudgetAlerts() {
               <span className="text-sm font-medium text-foreground">{s.pct.toFixed(0)}%</span>
             </div>
             <div className="h-1.5 bg-muted rounded-full overflow-hidden mb-2">
-              <div className="h-full rounded-full" style={{ width: `${s.pct}%`, background: barColor(s.pct) }} />
+              <div
+                role="progressbar"
+                aria-valuenow={Math.round(s.pct)}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={`${s.label}: ${s.pct.toFixed(0)}% of budget`}
+                className="h-full rounded-full"
+                style={{ width: `${s.pct}%`, background: barColor(s.pct) }}
+              />
             </div>
             <div className="flex justify-between text-xs text-muted-foreground">
               <span>₹{s.val.toFixed(0)}</span>

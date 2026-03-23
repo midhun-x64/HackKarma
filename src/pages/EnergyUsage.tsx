@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Layout } from "@/components/Layout";
+import { useAuth } from "@/contexts/AuthContext";
 import { hourlyEnergy, dailyEnergy, weeklyEnergy, monthlyEnergy, getPeakIndex } from "@/data/mockData";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, LineChart, Line, CartesianGrid } from "recharts";
 
@@ -12,7 +13,10 @@ const GRID  = "#1a2130";
 const tip   = { contentStyle: { background: "#0d1117", border: "1px solid #1e2736", borderRadius: "6px", fontSize: "12px" }, labelStyle: { color: "#6b7280" } };
 
 export default function EnergyUsage() {
+  const { activeHousehold } = useAuth();
   const [tab, setTab] = useState<Tab>("Hourly");
+
+  const scale = activeHousehold ? activeHousehold.connectedLoad / 7.86 : 1;
 
   const map: Record<Tab, { data: unknown[]; xKey: string; yKey: string; peak: number }> = {
     Hourly:  { data: hourlyEnergy,  xKey: "time",  yKey: "kWh", peak: getPeakIndex(hourlyEnergy,  "kWh") },
@@ -22,16 +26,23 @@ export default function EnergyUsage() {
   };
 
   const { data, xKey, yKey, peak } = map[tab];
-  const rows = data as Record<string, number | string>[];
+
+  const rows = (data as Record<string, number | string>[]).map(row => ({
+    ...row,
+    [yKey]: Number(((row[yKey] as number) * scale).toFixed(2))
+  }));
+
   const total = rows.reduce((s, d) => s + Number(d[yKey]), 0);
   const avg   = total / rows.length;
   const peakVal = rows[peak][yKey];
-
   return (
-    <Layout title="Energy Usage" subtitle="Electricity consumption (kWh)">
+    <Layout title={`Energy Usage — ${activeHousehold?.name || "Home"}`} subtitle="Electricity consumption (kWh)">
       <div className="flex gap-1 mb-5 p-1 bg-muted rounded-lg w-fit">
         {TABS.map((t) => (
           <button key={t} onClick={() => setTab(t)}
+            role="tab"
+            aria-selected={tab === t}
+            aria-controls="energy-chart"
             className={`px-3 py-1.5 rounded-md text-sm transition-colors
               ${tab === t ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
             {t}
@@ -47,9 +58,9 @@ export default function EnergyUsage() {
             <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm inline-block" style={{ background: PEAK }} />Peak</span>
           </div>
         </div>
-        <ResponsiveContainer width="100%" height={280}>
+        <ResponsiveContainer id="energy-chart" width="100%" height={280} aria-label={`${tab} energy consumption chart`}>
           {tab === "Monthly" ? (
-            <LineChart data={data as object[]} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
+            <LineChart data={rows} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
               <XAxis dataKey={xKey} tick={{ fill: "#4b5563", fontSize: 11 }} tickLine={false} axisLine={false} />
               <YAxis tick={{ fill: "#4b5563", fontSize: 11 }} tickLine={false} axisLine={false} />
@@ -60,7 +71,7 @@ export default function EnergyUsage() {
               }} />
             </LineChart>
           ) : (
-            <BarChart data={data as object[]} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
+            <BarChart data={rows} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
               <XAxis dataKey={xKey} tick={{ fill: "#4b5563", fontSize: 11 }} tickLine={false} axisLine={false} />
               <YAxis tick={{ fill: "#4b5563", fontSize: 11 }} tickLine={false} axisLine={false} />

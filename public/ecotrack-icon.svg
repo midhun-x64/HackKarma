@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Dark background circle -->
+  <circle cx="32" cy="32" r="32" fill="#0d1117"/>
+  <!-- Leaf shape (EcoTrack brand) -->
+  <path d="M32 12 C32 12 14 22 14 36 C14 46 22 52 32 52 C42 52 50 46 50 36 C50 22 32 12 32 12Z" fill="#22c55e" opacity="0.9"/>
+  <!-- Zap bolt inside leaf -->
+  <path d="M34 22 L27 35 L32 35 L30 46 L38 31 L33 31 Z" fill="#0d1117" opacity="0.85"/>
+</svg>
